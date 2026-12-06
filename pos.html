@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>收銀 · 第三市場大麵羹</title>
+<style>
+  :root{
+    --bg:#f4f1ec; --card:#fff; --ink:#221d1a; --muted:#7d736b; --line:#e6ddd1;
+    --accent:#b5452b; --ok:#2f7d4f; --chip:#efe8de; --hl:#fff1dc;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);
+       -webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+  button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+
+  /* 頂部 */
+  .hd{position:sticky;top:0;z-index:20;background:var(--ink);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px}
+  .hd h1{font-size:18px;font-weight:700;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs{display:flex;background:#3a332e;border-radius:12px;padding:3px}
+  .tabs button{border:none;background:transparent;color:#cfc6bd;font-size:17px;font-weight:700;padding:8px 18px;border-radius:9px}
+  .tabs button.on{background:#fff;color:var(--ink)}
+
+  /* 收銀畫面 */
+  .pos{display:grid;grid-template-columns:1fr;gap:0}
+  .items{padding:12px 12px 12px}
+  .items h2{font-size:15px;color:var(--muted);font-weight:700;margin:10px 4px 8px;letter-spacing:.05em}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  .it{position:relative;background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px 10px;min-height:92px;
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;transition:transform .06s}
+  .it:active{transform:scale(.96)}
+  .it .n{font-size:22px;font-weight:800;line-height:1.2}
+  .it .p{font-size:16px;color:var(--accent);font-weight:700}
+  .it.in{border-color:var(--accent);background:var(--hl)}
+  .it .badge{position:absolute;top:-8px;right:-8px;background:var(--accent);color:#fff;font-size:17px;font-weight:800;
+      min-width:32px;height:32px;border-radius:16px;display:flex;align-items:center;justify-content:center;padding:0 8px;
+      box-shadow:0 2px 6px rgba(0,0,0,.2)}
+
+  .cart{background:var(--card);border-top:1px solid var(--line);display:flex;flex-direction:column;
+        position:sticky;bottom:0;max-height:62vh;box-shadow:0 -6px 18px rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom)}
+  .cart-hd{display:flex;align-items:center;justify-content:space-between;padding:12px 16px 6px}
+  .cart-hd b{font-size:19px}
+  .cart-hd .no{font-size:15px;color:var(--muted)}
+  .lines{overflow-y:auto;padding:0 12px;flex:1;min-height:0}
+  .empty{color:var(--muted);text-align:center;padding:18px 0;font-size:16px}
+  .ln{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line)}
+  .ln .nm{flex:1;font-size:19px;font-weight:700;min-width:0}
+  .ln .st{font-size:17px;min-width:70px;text-align:right;font-weight:600}
+  .step{display:flex;align-items:center;gap:4px}
+  .step button{width:38px;height:38px;border-radius:50%;border:none;font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .step .m{background:var(--chip)} .step .pl{background:var(--accent);color:#fff}
+  .step span{min-width:28px;text-align:center;font-size:19px;font-weight:800}
+  .foot{padding:10px 14px 14px;border-top:2px solid var(--ink)}
+  .seg{display:flex;background:var(--chip);border-radius:12px;padding:3px;margin-bottom:10px}
+  .seg button{flex:1;border:none;background:transparent;font-size:17px;font-weight:700;padding:9px;border-radius:9px;color:var(--muted)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .tot{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+  .tot span:first-child{font-size:18px;color:var(--muted)}
+  .tot span:last-child{font-size:36px;font-weight:800;color:var(--accent)}
+  .btns{display:flex;gap:10px}
+  .btns button{border:none;border-radius:14px;font-size:20px;font-weight:800;padding:16px}
+  .clr{background:var(--chip);color:var(--muted);flex:0 0 96px}
+  .pay{background:var(--ok);color:#fff;flex:1}
+  .pay:disabled{background:#b9c9bf}
+
+  @media (min-width:820px){
+    .pos{grid-template-columns:1fr 380px;height:calc(100vh - 58px)}
+    .items{overflow-y:auto}
+    .cart{position:static;max-height:none;height:100%;border-top:none;border-left:1px solid var(--line);box-shadow:none}
+  }
+
+  /* 統計畫面 */
+  .stats{max-width:960px;margin:0 auto;padding:14px 14px 40px}
+  .dbar{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .dbar button{border:1px solid var(--line);background:var(--card);border-radius:10px;font-size:18px;padding:8px 14px;font-weight:700}
+  .dbar input{font-size:18px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-family:inherit}
+  .dbar .today{margin-left:auto}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:14px}
+  .kpi{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .kpi .l{font-size:15px;color:var(--muted);font-weight:700}
+  .kpi .v{font-size:34px;font-weight:800;margin-top:4px;line-height:1.1}
+  .kpi .v.money{color:var(--accent)}
+  .kpi .s{font-size:14px;color:var(--muted);margin-top:4px}
+  .panel{background:var(--card);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .panel h3{font-size:18px;margin-bottom:12px}
+  .rank{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px 12px;align-items:center}
+  .rank .rn{font-size:18px;font-weight:700;white-space:nowrap}
+  .rank .bar{height:22px;background:var(--chip);border-radius:6px;overflow:hidden}
+  .rank .bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+  .rank .q{font-size:18px;font-weight:800;text-align:right;white-space:nowrap}
+  .rank .r{font-size:15px;color:var(--muted);text-align:right;white-space:nowrap;min-width:72px}
+  .hours{display:flex;align-items:flex-end;gap:4px;height:150px;padding-top:20px}
+  .hours .h{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+  .hours .h i{display:block;width:100%;background:var(--accent);border-radius:5px 5px 0 0;min-height:2px;opacity:.9}
+  .hours .h b{font-size:12px;margin-bottom:3px}
+  .hours .h span{font-size:12px;color:var(--muted);margin-top:4px}
+  .olist .o{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+  .olist .o:last-child{border-bottom:none}
+  .olist .t{font-size:16px;color:var(--muted);min-width:92px}
+  .olist .t b{display:block;color:var(--ink);font-size:17px}
+  .olist .d{flex:1;font-size:16px;line-height:1.5}
+  .olist .a{font-size:19px;font-weight:800;white-space:nowrap}
+  .olist .del{border:none;background:transparent;color:var(--muted);font-size:14px;padding:4px 6px;border-radius:8px;margin-left:4px}
+  .olist .del.arm{background:#c0392b;color:#fff}
+  .tag{display:inline-block;font-size:13px;background:var(--chip);border-radius:8px;padding:1px 7px;margin-left:4px;color:var(--muted);vertical-align:middle}
+  .exp{display:flex;gap:10px;flex-wrap:wrap}
+  .exp button{flex:1;min-width:140px;border:none;border-radius:12px;padding:15px;font-size:18px;font-weight:800;background:#1e6f43;color:#fff}
+  .exp button.sec{background:var(--chip);color:var(--ink)}
+  .note{font-size:14px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .none{color:var(--muted);font-size:16px;padding:6px 0}
+
+  /* 提示 */
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(140%);background:var(--ink);color:#fff;
+         border-radius:14px;padding:14px 16px;display:flex;align-items:center;gap:14px;font-size:18px;z-index:60;
+         box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .2s;max-width:92vw}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast button{border:none;background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;font-size:16px;font-weight:800}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="hd">
+  <h1 id="title">收銀</h1>
+  <div class="tabs"><button data-tab="pos" class="on">收銀</button><button data-tab="stats">統計</button></div>
+</div>
+
+<!-- 收銀 -->
+<div class="pos" id="vPos">
+  <div class="items" id="items"></div>
+  <div class="cart">
+    <div class="cart-hd"><b>本單</b><span class="no" id="nextNo"></span></div>
+    <div class="lines" id="lines"></div>
+    <div class="foot">
+      <div class="seg" id="seg"><button data-t="內用" class="on">內用</button><button data-t="外帶">外帶</button></div>
+      <div class="tot"><span id="cnt">0 項</span><span id="sum">$0</span></div>
+      <div class="btns"><button class="clr" id="clr">清除</button><button class="pay" id="pay" disabled>結帳</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- 統計 -->
+<div class="stats" id="vStats" hidden>
+  <div class="dbar">
+    <button id="dPrev">‹ 前一天</button>
+    <input type="date" id="dPick">
+    <button id="dNext">後一天 ›</button>
+    <button class="today" id="dToday">今天</button>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="panel"><h3>品項銷量</h3><div id="rank"></div></div>
+  <div class="panel"><h3>時段分布（單數）</h3><div id="hours"></div></div>
+  <div class="panel"><h3>訂單明細</h3><div class="olist" id="olist"></div></div>
+  <div class="panel">
+    <h3>匯出 Excel</h3>
+    <div class="exp">
+      <button data-x="day">匯出這一天</button>
+      <button data-x="month">匯出這個月</button>
+      <button data-x="all" class="sec">匯出全部</button>
+    </div>
+    <p class="note">資料只存在這台裝置的瀏覽器裡。請定期匯出 Excel 備份，不要清除瀏覽器資料，也不要在其他手機上收銀（資料不會同步）。<br><span id="storeInfo"></span></p>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">撤銷</button></div>
+
+<script src="menu.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<script>
+// ---------- 資料 ----------
+const KEY = "posOrders_v1";
+let orders = [];
+try { orders = JSON.parse(localStorage.getItem(KEY) || "[]") || []; } catch(e){ orders = []; }
+function save(){
+  try { localStorage.setItem(KEY, JSON.stringify(orders)); return true; }
+  catch(e){ alertBox("⚠️ 無法儲存，請立刻匯出 Excel 備份"); return false; }
+}
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+const pad = n => String(n).padStart(2,"0");
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm  = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const money = n => "$" + n.toLocaleString("en-US");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+document.getElementById("title").textContent = "收銀 · " + SHOP.name.zh;
+
+// ---------- 收銀 ----------
+let cart = {};        // 品名 -> 數量
+let dineType = "內用";
+const ITEMS = MENU.map(m => ({ name: m.name.zh, price: m.price, cat: m.cat }));
+const byName = Object.fromEntries(ITEMS.map(i => [i.name, i]));
+
+function renderItems(){
+  document.getElementById("items").innerHTML = CATEGORIES.map(c => {
+    const list = ITEMS.filter(i => i.cat === c.id);
+    if (!list.length) return "";
+    return `<h2>${esc(c.name.zh)}</h2><div class="grid">${list.map(i => `
+      <button class="it${cart[i.name]?' in':''}" data-add="${esc(i.name)}">
+        ${cart[i.name] ? `<span class="badge">${cart[i.name]}</span>` : ""}
+        <span class="n">${esc(i.name)}</span><span class="p">${money(i.price)}</span>
+      </button>`).join("")}</div>`;
+  }).join("");
+}
+function cartList(){ return Object.entries(cart).map(([n,q]) => ({name:n, price:byName[n].price, qty:q})); }
+function renderCart(){
+  const list = cartList();
+  const total = list.reduce((a,l)=>a+l.price*l.qty,0), cnt = list.reduce((a,l)=>a+l.qty,0);
+  document.getElementById("lines").innerHTML = list.length ? list.map(l => `
+    <div class="ln"><div class="nm">${esc(l.name)}</div>
+      <div class="step"><button class="m" data-dec="${esc(l.name)}">−</button><span>${l.qty}</span><button class="pl" data-inc="${esc(l.name)}">+</button></div>
+      <div class="st">${money(l.price*l.qty)}</div></div>`).join("")
+    : `<div class="empty">點左邊（上方）的菜名加入</div>`;
+  document.getElementById("cnt").textContent = cnt + " 項";
+  document.getElementById("sum").textContent = money(total);
+  document.getElementById("pay").disabled = !list.length;
+  document.getElementById("nextNo").textContent = "下一單 #" + nextNo();
+}
+function nextNo(){ const t = ymd(new Date()); return orders.filter(o => o.date === t).reduce((a,o)=>Math.max(a,o.no),0) + 1; }
+function bump(name, d){
+  const q = Math.max(0, Math.min(99, (cart[name]||0) + d));
+  if (q) cart[name] = q; else delete cart[name];
+  renderItems(); renderCart();
+}
+document.getElementById("items").addEventListener("click", e => {
+  const b = e.target.closest("[data-add]"); if (b) bump(b.dataset.add, 1);
+});
+document.getElementById("lines").addEventListener("click", e => {
+  const i = e.target.closest("[data-inc]"), d = e.target.closest("[data-dec]");
+  if (i) bump(i.dataset.inc, 1); if (d) bump(d.dataset.dec, -1);
+});
+document.getElementById("seg").addEventListener("click", e => {
+  const b = e.target.closest("[data-t]"); if (!b) return;
+  dineType = b.dataset.t;
+  document.querySelectorAll("#seg button").forEach(x => x.classList.toggle("on", x === b));
+});
+document.getElementById("clr").addEventListener("click", () => { cart = {}; renderItems(); renderCart(); });
+
+let lastId = null, toastTimer = null;
+document.getElementById("pay").addEventListener("click", () => {
+  const items = cartList(); if (!items.length) return;
+  const now = new Date();
+  const o = { id: now.getTime() + "-" + Math.random().toString(36).slice(2,6), date: ymd(now), time: hm(now),
+              no: nextNo(), type: dineType, items, total: items.reduce((a,l)=>a+l.price*l.qty,0) };
+  orders.push(o);
+  if (!save()) return;
+  lastId = o.id;
+  cart = {}; renderItems(); renderCart();
+  toast(`✅ #${o.no} 已記錄　${money(o.total)}`, true);
+});
+document.getElementById("tUndo").addEventListener("click", () => {
+  if (!lastId) return;
+  const o = orders.find(x => x.id === lastId);
+  orders = orders.filter(x => x.id !== lastId); save();
+  if (o) { cart = Object.fromEntries(o.items.filter(l => byName[l.name]).map(l => [l.name, l.qty])); }
+  lastId = null; renderItems(); renderCart(); renderStats();
+  toast("已撤銷，品項放回本單", false);
+});
+function toast(msg, undo){
+  document.getElementById("tMsg").textContent = msg;
+  document.getElementById("tUndo").hidden = !undo;
+  const t = document.getElementById("toast"); t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.classList.remove("show"); lastId = null; }, undo ? 6000 : 2500);
+}
+function alertBox(msg){ toast(msg, false); }
+
+// ---------- 分頁 ----------
+document.querySelector(".tabs").addEventListener("click", e => {
+  const b = e.target.closest("[data-tab]"); if (!b) return;
+  document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
+  document.getElementById("vPos").hidden = b.dataset.tab !== "pos";
+  document.getElementById("vStats").hidden = b.dataset.tab !== "stats";
+  if (b.dataset.tab === "stats") renderStats();
+  window.scrollTo(0,0);
+});
+
+// ---------- 統計 ----------
+let viewDate = ymd(new Date());
+const dPick = document.getElementById("dPick");
+function shiftDay(n){ const d = new Date(viewDate + "T12:00:00"); d.setDate(d.getDate()+n); viewDate = ymd(d); renderStats(); }
+document.getElementById("dPrev").onclick = () => shiftDay(-1);
+document.getElementById("dNext").onclick = () => shiftDay(1);
+document.getElementById("dToday").onclick = () => { viewDate = ymd(new Date()); renderStats(); };
+dPick.onchange = () => { if (dPick.value) { viewDate = dPick.value; renderStats(); } };
+
+function aggItems(list){
+  const m = {};
+  list.forEach(o => o.items.forEach(l => {
+    m[l.name] = m[l.name] || { name:l.name, qty:0, rev:0 };
+    m[l.name].qty += l.qty; m[l.name].rev += l.qty*l.price;
+  }));
+  return Object.values(m).sort((a,b)=> b.qty - a.qty || b.rev - a.rev);
+}
+function renderStats(){
+  dPick.value = viewDate;
+  const day = orders.filter(o => o.date === viewDate);
+  const rev = day.reduce((a,o)=>a+o.total,0), n = day.length;
+  const qty = day.reduce((a,o)=>a+o.items.reduce((b,l)=>b+l.qty,0),0);
+  const dine = day.filter(o=>o.type==="內用").length;
+  const mon = orders.filter(o => o.date.slice(0,7) === viewDate.slice(0,7));
+  const monRev = mon.reduce((a,o)=>a+o.total,0);
+  document.getElementById("kpis").innerHTML = `
+    <div class="kpi"><div class="l">營業額</div><div class="v money">${money(rev)}</div><div class="s">${viewDate}</div></div>
+    <div class="kpi"><div class="l">訂單數</div><div class="v">${n}</div><div class="s">共 ${qty} 份</div></div>
+    <div class="kpi"><div class="l">平均每單</div><div class="v">${n ? money(Math.round(rev/n)) : "—"}</div><div class="s">內用 ${dine}・外帶 ${n-dine}</div></div>
+    <div class="kpi"><div class="l">本月累計</div><div class="v money">${money(monRev)}</div><div class="s">${viewDate.slice(0,7)}・${mon.length} 單</div></div>`;
+
+  const ag = aggItems(day), maxQ = Math.max(1, ...ag.map(a=>a.qty));
+  document.getElementById("rank").innerHTML = ag.length ? `<div class="rank">${ag.map(a => `
+    <div class="rn">${esc(a.name)}</div><div class="bar"><i style="width:${a.qty/maxQ*100}%"></i></div>
+    <div class="q">${a.qty} 份</div><div class="r">${money(a.rev)}</div>`).join("")}</div>`
+    : `<div class="none">這一天沒有訂單</div>`;
+
+  const hrs = {}; day.forEach(o => { const h = +o.time.slice(0,2); hrs[h] = (hrs[h]||0) + 1; });
+  const hs = Object.keys(hrs).map(Number);
+  const from = hs.length ? Math.min(6, ...hs) : 6, to = hs.length ? Math.max(20, ...hs) : 20;
+  const maxH = Math.max(1, ...Object.values(hrs));
+  let hh = ""; for (let h = from; h <= to; h++) {
+    const v = hrs[h]||0;
+    hh += `<div class="h"><b>${v||""}</b><i style="height:${v/maxH*100}%"></i><span>${h}</span></div>`;
+  }
+  document.getElementById("hours").innerHTML = `<div class="hours">${hh}</div>`;
+
+  document.getElementById("olist").innerHTML = day.length ? day.slice().reverse().map(o => `
+    <div class="o"><div class="t"><b>#${o.no}</b>${o.time}<span class="tag">${o.type}</span></div>
+      <div class="d">${o.items.map(l => `${esc(l.name)} ×${l.qty}`).join("、")}</div>
+      <div class="a">${money(o.total)}</div><button class="del" data-del="${o.id}">刪除</button></div>`).join("")
+    : `<div class="none">這一天沒有訂單</div>`;
+
+  const kb = (new Blob([localStorage.getItem(KEY)||""]).size/1024).toFixed(0);
+  document.getElementById("storeInfo").textContent = `目前共 ${orders.length} 筆訂單（約 ${kb} KB）`;
+}
+// 刪除要按兩次，避免誤刪
+document.getElementById("olist").addEventListener("click", e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "確定刪除？"; setTimeout(()=>{ b.classList.remove("arm"); b.textContent="刪除"; }, 3000); return; }
+  orders = orders.filter(o => o.id !== b.dataset.del); save(); renderStats(); renderCart();
+});
+
+// ---------- 匯出 Excel ----------
+document.querySelector(".exp").addEventListener("click", e => {
+  const b = e.target.closest("[data-x]"); if (!b) return;
+  const mode = b.dataset.x;
+  const list = orders.filter(o => mode === "all" ? true : mode === "month" ? o.date.slice(0,7) === viewDate.slice(0,7) : o.date === viewDate)
+                     .slice().sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time) || a.no-b.no);
+  if (!list.length) { toast("這個範圍沒有訂單", false); return; }
+  const label = mode === "all" ? "全部" : mode === "month" ? viewDate.slice(0,7) : viewDate;
+  exportXlsx(list, `${SHOP.name.zh}_銷售_${label}`);
+});
+
+function exportXlsx(list, fname){
+  // 訂單明細：一個品項一列
+  const detail = [];
+  list.forEach(o => o.items.forEach(l => detail.push({
+    "日期": o.date, "時間": o.time, "單號": o.no, "內用/外帶": o.type,
+    "品項": l.name, "單價": l.price, "數量": l.qty, "小計": l.price*l.qty, "該單總額": o.total })));
+  // 每日彙總
+  const days = {};
+  list.forEach(o => { const d = days[o.date] = days[o.date] || { "日期": o.date, "訂單數": 0, "份數": 0, "營業額": 0, "內用單": 0, "外帶單": 0 };
+    d["訂單數"]++; d["份數"] += o.items.reduce((a,l)=>a+l.qty,0); d["營業額"] += o.total; d[o.type==="內用"?"內用單":"外帶單"]++; });
+  const daily = Object.values(days).sort((a,b)=>a["日期"].localeCompare(b["日期"]))
+                  .map(d => ({ ...d, "平均每單": Math.round(d["營業額"]/d["訂單數"]) }));
+  daily.push({ "日期": "合計", "訂單數": daily.reduce((a,d)=>a+d["訂單數"],0), "份數": daily.reduce((a,d)=>a+d["份數"],0),
+               "營業額": daily.reduce((a,d)=>a+d["營業額"],0), "內用單": daily.reduce((a,d)=>a+d["內用單"],0),
+               "外帶單": daily.reduce((a,d)=>a+d["外帶單"],0), "平均每單": "" });
+  // 品項統計
+  const totRev = list.reduce((a,o)=>a+o.total,0);
+  const items = aggItems(list).map(a => ({ "品項": a.name, "數量": a.qty, "營業額": a.rev, "營業額占比": +(a.rev/totRev).toFixed(4) }));
+
+  if (window.XLSX) {
+    const wb = XLSX.utils.book_new();
+    const add = (rows, name, widths, pctCol) => {
+      const ws = XLSX.utils.json_to_sheet(rows);
+      ws["!cols"] = widths.map(w => ({ wch: w }));
+      if (pctCol) { for (let r = 2; r <= rows.length + 1; r++) { const c = ws[pctCol + r]; if (c) c.z = "0.0%"; } }
+      XLSX.utils.book_append_sheet(wb, ws, name);
+    };
+    add(daily,  "每日彙總", [12,8,8,10,8,8,10]);
+    add(items,  "品項統計", [16,8,10,12], "D");
+    add(detail, "訂單明細", [12,8,6,10,16,6,6,8,10]);
+    XLSX.writeFile(wb, fname + ".xlsx");
+    toast("📥 已匯出 Excel", false);
+  } else {
+    // 沒有網路載不到 Excel 元件時，改匯出 CSV（Excel 也能開）
+    const cols = Object.keys(detail[0]);
+    const csv = String.fromCharCode(0xFEFF) + [cols.join(",")].concat(detail.map(r => cols.map(c => `"${String(r[c]).replace(/"/g,'""')}"`).join(","))).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = fname + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+    toast("📥 已匯出 CSV（可用 Excel 開啟）", false);
+  }
+}
+
+renderItems(); renderCart();
+</script>
+</body>
+</html>
