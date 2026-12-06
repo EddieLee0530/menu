@@ -130,7 +130,7 @@
   .done-card .lb{font-size:18px;color:var(--muted);font-weight:700}
   .done-card .big{font-size:96px;font-weight:900;color:var(--accent);line-height:1;margin:8px 0 6px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
   .done-card .who2{font-size:26px;font-weight:800;min-height:1em}
-  .done-card .amt{font-size:20px;color:var(--muted);margin-top:6px}
+  .done-card .amt{font-size:20px;color:var(--muted);margin-top:6px;white-space:pre-line}
   .done-card .row2{display:flex;gap:10px;margin-top:20px}
   .done-card .row2 button{flex:1;border:none;border-radius:14px;padding:15px;font-size:19px;font-weight:800}
   .done-card .u{background:var(--chip);color:var(--ink)} .done-card .k{background:var(--ok);color:#fff}
@@ -177,6 +177,26 @@
   .cfm-card .row2{display:flex;gap:10px}
   .cfm-card .row2 button{flex:1;border:none;border-radius:14px;padding:15px;font-size:19px;font-weight:800}
   .cfm-card .no{background:var(--chip);color:var(--ink)} .cfm-card .yes{background:#c0392b;color:#fff} .cfm-card .yes.rs{background:var(--ok)}
+  /* 剩餘麵量 */
+  .stock{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px 14px;margin:2px 0 4px;
+         border:2px solid var(--line);flex-wrap:wrap}
+  .stock.low{border-color:#e0a03a;background:#fff8ea}
+  .stock.out{border-color:#c0392b;background:#fdecea}
+  .stock .ic{font-size:26px}
+  .stock .main{flex:1;min-width:180px}
+  .stock .ln1{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .stock .big{font-size:30px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+  .stock.low .big{color:#b7791f} .stock.out .big{color:#c0392b}
+  .stock .sub{font-size:15px;color:var(--muted)}
+  .stock .bar{height:10px;background:var(--chip);border-radius:5px;margin-top:7px;overflow:hidden}
+  .stock .bar i{display:block;height:100%;background:var(--ok);border-radius:5px;transition:width .3s}
+  .stock.low .bar i{background:#e0a03a} .stock.out .bar i{background:#c0392b}
+  .stock .eta{font-size:15px;margin-top:5px;font-weight:700;color:var(--ink)}
+  .stock .ctl{display:flex;align-items:center;gap:6px}
+  .stock .ctl span{font-size:17px;font-weight:800;min-width:64px;text-align:center}
+  .stock .ctl button{border:none;background:var(--chip);border-radius:10px;width:40px;height:40px;font-size:22px;font-weight:800}
+  .stock .ctl small{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .it .so{position:absolute;left:6px;top:6px;background:#c0392b;color:#fff;font-size:12px;font-weight:800;border-radius:6px;padding:1px 6px}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -188,7 +208,7 @@
 
 <!-- 收銀 -->
 <div class="pos" id="vPos">
-  <div class="items" id="items"></div>
+  <div class="items"><div class="stock" id="stock"></div><div id="items"></div></div>
   <div class="cart">
     <div class="cart-hd"><b>本單</b><span class="no" id="nextNo"></span></div>
     <div class="lines" id="lines"></div>
@@ -282,6 +302,61 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":
 
 document.getElementById("title").textContent = "收銀 · " + SHOP.name.zh;
 
+// ---------- 剩餘麵量設定 ----------
+// 一桶麵約 5 斤，可以做 50 碗；下面這些品項每賣 1 份就扣 1 碗
+const STOCK = { unit: "桶", jinPerUnit: 5, bowlsPerUnit: 50, step: 0.5, items: ["大麵焿", "陽春麵（乾）"] };
+const SKEY = "posStock_v1";
+let stockCfg = {};   // { "2026-12-06": 桶數 }
+try { stockCfg = JSON.parse(localStorage.getItem(SKEY) || "{}") || {}; } catch(e){ stockCfg = {}; }
+function bucketsFor(date){
+  if (stockCfg[date] != null) return stockCfg[date];
+  const prev = Object.keys(stockCfg).filter(d => d < date).sort().pop();   // 沿用上次的桶數
+  return prev ? stockCfg[prev] : 1;
+}
+function saveStock(){ try { localStorage.setItem(SKEY, JSON.stringify(stockCfg)); } catch(e){} }
+const usesNoodle = name => STOCK.items.includes(name);
+function bowlsUsed(list){ return list.reduce((a,o) => a + o.items.reduce((b,l) => b + (usesNoodle(l.name) ? l.qty : 0), 0), 0); }
+const jin = bowls => +(bowls * STOCK.jinPerUnit / STOCK.bowlsPerUnit).toFixed(1);
+function stockState(){
+  const t = ymd(new Date());
+  const today = orders.filter(o => o.date === t && o.status !== "cancel");
+  const cap = Math.round(bucketsFor(t) * STOCK.bowlsPerUnit);
+  const used = bowlsUsed(today);
+  const inCart = Object.entries(cart).reduce((a,[n,q]) => a + (usesNoodle(n) ? q : 0), 0);
+  return { t, today, cap, used, inCart, left: cap - used };
+}
+function renderStock(){
+  const st = stockState(), el = document.getElementById("stock");
+  const leftAfter = st.left - st.inCart;
+  el.className = "stock" + (leftAfter <= 0 ? " out" : leftAfter <= 10 ? " low" : "");
+  // 預計賣完時間：用今天第一碗到現在的平均速度推算
+  let eta = "";
+  const nd = st.today.filter(o => o.items.some(l => usesNoodle(l.name))).sort((a,b) => a.time.localeCompare(b.time));
+  if (st.left <= 0) eta = "⛔ 今天的麵已經用完";
+  else if (st.used >= 5 && nd.length) {
+    const [h,m] = nd[0].time.split(":").map(Number);
+    const start = new Date(); start.setHours(h, m, 0, 0);
+    const hrs = Math.max((Date.now() - start) / 3600000, 0.25);
+    const rate = st.used / hrs;                       // 碗 / 小時
+    const out = new Date(Date.now() + st.left / rate * 3600000);
+    eta = `⏱ 照目前速度（每小時約 ${Math.round(rate)} 碗），預計 ${out.toDateString() === new Date().toDateString() ? hm(out) : "明天"} 賣完`;
+  } else eta = "賣出 5 碗後會開始預估賣完時間";
+  el.innerHTML = `<span class="ic">🍜</span>
+    <div class="main">
+      <div class="ln1"><span class="sub">麵剩約</span><span class="big">${Math.max(st.left,0)} 碗</span>
+        <span class="sub">（${jin(Math.max(st.left,0))} 斤）・已用 ${st.used} 碗 / ${jin(st.used)} 斤${st.inCart ? `・本單 ${st.inCart} 碗` : ""}</span></div>
+      <div class="bar"><i style="width:${st.cap ? Math.max(0, Math.min(100, st.left / st.cap * 100)) : 0}%"></i></div>
+      <div class="eta">${eta}</div>
+    </div>
+    <div class="ctl"><button data-bk="-1">−</button><span>${bucketsFor(st.t)} ${STOCK.unit}<small>今日備麵・${st.cap} 碗</small></span><button data-bk="1">+</button></div>`;
+}
+document.getElementById("stock").addEventListener("click", e => {
+  const b = e.target.closest("[data-bk]"); if (!b) return;
+  const t = ymd(new Date());
+  stockCfg[t] = Math.max(0, +(bucketsFor(t) + STOCK.step * +b.dataset.bk).toFixed(1));
+  saveStock(); renderStock(); renderItems();
+});
+
 // ---------- 收銀 ----------
 let cart = {};        // 品名 -> 數量
 let dineType = "內用";
@@ -289,12 +364,13 @@ const ITEMS = MENU.map(m => ({ name: m.name.zh, price: m.price, cat: m.cat }));
 const byName = Object.fromEntries(ITEMS.map(i => [i.name, i]));
 
 function renderItems(){
+  const soldOut = stockState().left - Object.entries(cart).reduce((a,[n,q]) => a + (usesNoodle(n) ? q : 0), 0) <= 0;
   document.getElementById("items").innerHTML = CATEGORIES.map(c => {
     const list = ITEMS.filter(i => i.cat === c.id);
     if (!list.length) return "";
     return `<h2>${esc(c.name.zh)}</h2><div class="grid">${list.map(i => `
       <button class="it${cart[i.name]?' in':''}" data-add="${esc(i.name)}">
-        ${cart[i.name] ? `<span class="badge">${cart[i.name]}</span>` : ""}
+        ${cart[i.name] ? `<span class="badge">${cart[i.name]}</span>` : ""}${usesNoodle(i.name) && soldOut ? `<span class="so">麵已用完</span>` : ""}
         <span class="n">${esc(i.name)}</span><span class="p">${money(i.price)}</span>
       </button>`).join("")}</div>`;
   }).join("");
@@ -312,6 +388,7 @@ function renderCart(){
   document.getElementById("sum").textContent = money(total);
   document.getElementById("pay").disabled = !list.length;
   document.getElementById("nextNo").innerHTML = "下一號 <b>" + cn(nextNo()) + "</b>";
+  renderStock();
 }
 // 流水叫號：每天從 001 開始
 function nextNo(){ const t = ymd(new Date()); return orders.filter(o => o.date === t).reduce((a,o)=>Math.max(a,o.no),0) + 1; }
@@ -350,7 +427,8 @@ document.getElementById("pay").addEventListener("click", () => {
   // 大字顯示取餐號碼，方便告訴客人
   document.getElementById("dNum").textContent = cn(o.no);
   document.getElementById("dWho").textContent = o.name;
-  document.getElementById("dAmt").textContent = `${o.type}・${money(o.total)}`;
+  const lf = stockState().left;
+  document.getElementById("dAmt").textContent = `${o.type}・${money(o.total)}` + (o.items.some(l => usesNoodle(l.name)) && lf <= 10 ? `\n⚠️ 麵只剩 ${Math.max(lf,0)} 碗` : "");
   document.getElementById("done").hidden = false;
   clearTimeout(doneTimer); doneTimer = setTimeout(closeDone, 8000);
 });
@@ -484,7 +562,7 @@ document.getElementById("cfmYes").addEventListener("click", () => {
   const o = orders.find(x => x.id === cfmId); document.getElementById("cfm").hidden = true; cfmId = null; if (!o) return;
   if (isCx(o)) { o.status = o.prevStatus || "done"; delete o.prevStatus; delete o.cancelAt; toast(`↩️ ${cn(o.no)} 已復原`, false); }
   else { o.prevStatus = o.status || "done"; o.status = "cancel"; o.cancelAt = hm(new Date()); toast(`🗑 ${cn(o.no)} 已取消（不列入營業額）`, false); }
-  save(); renderQueue(); renderStats();
+  save(); renderQueue(); renderStats(); renderItems(); renderCart();
 });
 
 // ---------- 統計 ----------
@@ -517,6 +595,7 @@ function renderStats(){
     <div class="kpi"><div class="l">營業額</div><div class="v money">${money(rev)}</div><div class="s">${viewDate}</div></div>
     <div class="kpi"><div class="l">訂單數</div><div class="v">${n}</div><div class="s">共 ${qty} 份${cxN ? `・取消 ${cxN} 單` : ""}</div></div>
     <div class="kpi"><div class="l">平均每單</div><div class="v">${n ? money(Math.round(rev/n)) : "—"}</div><div class="s">內用 ${dine}・外帶 ${n-dine}</div></div>
+    <div class="kpi"><div class="l">用麵</div><div class="v">${bowlsUsed(day)} 碗</div><div class="s">${jin(bowlsUsed(day))} 斤・備 ${bucketsFor(viewDate)} ${STOCK.unit}（${Math.round(bucketsFor(viewDate)*STOCK.bowlsPerUnit)} 碗）</div></div>
     <div class="kpi"><div class="l">本月累計</div><div class="v money">${money(monRev)}</div><div class="s">${viewDate.slice(0,7)}・${mon.length} 單</div></div>`;
 
   const ag = aggItems(day), maxQ = Math.max(1, ...ag.map(a=>a.qty));
@@ -567,10 +646,12 @@ function exportXlsx(list, fname){
   list.forEach(o => { const d = days[o.date] = days[o.date] || { "日期": o.date, "訂單數": 0, "份數": 0, "營業額": 0, "內用單": 0, "外帶單": 0 };
     d["訂單數"]++; d["份數"] += o.items.reduce((a,l)=>a+l.qty,0); d["營業額"] += o.total; d[o.type==="內用"?"內用單":"外帶單"]++; });
   const daily = Object.values(days).sort((a,b)=>a["日期"].localeCompare(b["日期"]))
-                  .map(d => ({ ...d, "平均每單": Math.round(d["營業額"]/d["訂單數"]) }));
+                  .map(d => { const u = bowlsUsed(list.filter(o => o.date === d["日期"]));
+                    return { ...d, "平均每單": Math.round(d["營業額"]/d["訂單數"]), "備麵(桶)": bucketsFor(d["日期"]), "用麵(碗)": u, "用麵(斤)": jin(u) }; });
   daily.push({ "日期": "合計", "訂單數": daily.reduce((a,d)=>a+d["訂單數"],0), "份數": daily.reduce((a,d)=>a+d["份數"],0),
                "營業額": daily.reduce((a,d)=>a+d["營業額"],0), "內用單": daily.reduce((a,d)=>a+d["內用單"],0),
-               "外帶單": daily.reduce((a,d)=>a+d["外帶單"],0), "平均每單": "" });
+               "外帶單": daily.reduce((a,d)=>a+d["外帶單"],0), "平均每單": "", "備麵(桶)": "",
+               "用麵(碗)": daily.reduce((a,d)=>a+d["用麵(碗)"],0), "用麵(斤)": jin(daily.reduce((a,d)=>a+d["用麵(碗)"],0)) });
   // 品項統計
   const totRev = list.reduce((a,o)=>a+o.total,0);
   const items = aggItems(list).map(a => ({ "品項": a.name, "數量": a.qty, "營業額": a.rev, "營業額占比": +(a.rev/totRev).toFixed(4) }));
@@ -583,7 +664,7 @@ function exportXlsx(list, fname){
       if (pctCol) { for (let r = 2; r <= rows.length + 1; r++) { const c = ws[pctCol + r]; if (c) c.z = "0.0%"; } }
       XLSX.utils.book_append_sheet(wb, ws, name);
     };
-    add(daily,  "每日彙總", [12,8,8,10,8,8,10]);
+    add(daily,  "每日彙總", [12,8,8,10,8,8,10,10,10,10]);
     add(items,  "品項統計", [16,8,10,12], "D");
     add(detail, "訂單明細", [12,8,6,14,10,16,6,6,8,10]);
     if (cxList.length) add(cxList.map(o => ({ "日期": o.date, "時間": o.time, "叫號": cn(o.no), "點餐人": o.name || "",
