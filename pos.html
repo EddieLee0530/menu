@@ -161,6 +161,22 @@
   .callscr .w1{font-size:min(9vw,52px);font-weight:800}
   .callscr .l2{font-size:22px;color:#bfb3a8;margin-top:12px}
   .callscr .x2{margin-top:34px;border:none;background:#fff;color:#1b1512;border-radius:16px;padding:16px 40px;font-size:22px;font-weight:800}
+  /* 長按取消 */
+  .lp{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;position:relative;overflow:hidden}
+  .lp::after{content:"";position:absolute;left:0;bottom:0;height:5px;width:0;background:#c0392b;transition:none}
+  .lp.pressing::after{width:100%;transition:width .7s linear}
+  .lp.pressing{transform:scale(.985)}
+  .hint{font-size:14px;color:var(--muted);margin:0 6px 12px}
+  .olist .o.cx .d,.olist .o.cx .a{text-decoration:line-through;color:var(--muted)}
+  .tag.cx{background:#f6d5cf;color:#a3301c}
+  .cfm{position:fixed;inset:0;z-index:75;background:rgba(20,16,14,.7);display:flex;align-items:center;justify-content:center;padding:20px}
+  .cfm-card{background:#fff;border-radius:20px;padding:22px;max-width:420px;width:100%;text-align:center}
+  .cfm-card h4{font-size:22px;margin-bottom:8px}
+  .cfm-card .num{font-size:56px;font-weight:900;color:var(--accent);line-height:1.1}
+  .cfm-card p{font-size:17px;color:var(--muted);margin:6px 0 18px;line-height:1.5;white-space:pre-line}
+  .cfm-card .row2{display:flex;gap:10px}
+  .cfm-card .row2 button{flex:1;border:none;border-radius:14px;padding:15px;font-size:19px;font-weight:800}
+  .cfm-card .no{background:var(--chip);color:var(--ink)} .cfm-card .yes{background:#c0392b;color:#fff} .cfm-card .yes.rs{background:var(--ok)}
   [hidden]{display:none!important}
 </style>
 </head>
@@ -187,6 +203,7 @@
 
 <!-- 叫號 -->
 <div class="queue" id="vQueue" hidden>
+  <div class="hint">💡 長按訂單卡片可以取消訂單</div>
   <div class="qsec"><h3>製作中 <span class="c" id="cWait">0</span></h3><div class="qgrid" id="qWait"></div></div>
   <div class="qsec"><h3>已叫號・等待取餐 <span class="c" id="cCalled">0</span></h3><div class="qgrid" id="qCalled"></div></div>
   <div class="qsec"><h3>已取餐 <span class="c" id="cFin">0</span> <button class="fin-toggle" id="finToggle">顯示</button></h3><div class="qgrid" id="qFin" hidden></div></div>
@@ -203,7 +220,7 @@
   <div class="kpis" id="kpis"></div>
   <div class="panel"><h3>品項銷量</h3><div id="rank"></div></div>
   <div class="panel"><h3>時段分布（單數）</h3><div id="hours"></div></div>
-  <div class="panel"><h3>訂單明細</h3><div class="olist" id="olist"></div></div>
+  <div class="panel"><h3>訂單明細</h3><div class="hint" style="margin:-6px 0 6px">💡 長按訂單可以取消；長按已取消的訂單可以復原</div><div class="olist" id="olist"></div></div>
   <div class="panel">
     <h3>匯出 Excel</h3>
     <div class="exp">
@@ -224,6 +241,15 @@
     <div class="who2" id="dWho"></div>
     <div class="amt" id="dAmt"></div>
     <div class="row2"><button class="u" id="dUndo">撤銷這單</button><button class="k" id="dOk">好</button></div>
+  </div>
+</div>
+
+<div class="cfm" id="cfm" hidden>
+  <div class="cfm-card">
+    <h4 id="cfmT"></h4>
+    <div class="num" id="cfmN"></div>
+    <p id="cfmD"></p>
+    <div class="row2"><button class="no" id="cfmNo">不要</button><button class="yes" id="cfmYes"></button></div>
   </div>
 </div>
 
@@ -373,7 +399,7 @@ function qCard(o){
   const btns = s === "wait"   ? `<button class="call" data-call="${o.id}">📢 叫號</button><button class="pick" data-pick="${o.id}">已取餐</button>`
              : s === "called" ? `<button class="back" data-call="${o.id}">再叫一次</button><button class="pick" data-pick="${o.id}">已取餐</button>`
              :                  `<button class="back" data-undo="${o.id}">改回等待</button>`;
-  return `<div class="qc ${s === "done" ? "fin" : s}">
+  return `<div class="qc lp ${s === "done" ? "fin" : s}" data-oid="${o.id}">
     <div class="top"><span class="num">${cn(o.no)}</span><span class="nm">${esc(o.name || "")}</span><span class="tm">${o.time}・${o.type}</span></div>
     <div class="its">${o.items.map(l => `${esc(l.name)} ×${l.qty}`).join("、")}</div>
     <div class="acts2">${btns}</div></div>`;
@@ -423,6 +449,44 @@ function beep(){
   } catch(e){}
 }
 
+// ---------- 長按取消 / 復原 ----------
+const isCx = o => o.status === "cancel";
+let cxList = [];
+let lpTimer = null, lpEl = null, lpX = 0, lpY = 0, lpFired = false;
+function lpEnd(){ clearTimeout(lpTimer); if (lpEl) lpEl.classList.remove("pressing"); lpEl = null; }
+document.addEventListener("pointerdown", e => {
+  const el = e.target.closest(".lp[data-oid]"); if (!el) return;
+  lpEnd(); lpFired = false; lpEl = el; lpX = e.clientX; lpY = e.clientY;
+  el.classList.add("pressing");
+  lpTimer = setTimeout(() => { lpFired = true; const id = el.dataset.oid; lpEnd(); if (navigator.vibrate) navigator.vibrate(40); askCancel(id); }, 700);
+});
+document.addEventListener("pointermove", e => { if (lpEl && (Math.abs(e.clientX-lpX) > 10 || Math.abs(e.clientY-lpY) > 10)) lpEnd(); });
+["pointerup","pointercancel","pointerleave"].forEach(t => document.addEventListener(t, lpEnd));
+document.addEventListener("contextmenu", e => { if (e.target.closest(".lp")) e.preventDefault(); });
+// 長按觸發後，吃掉接下來那一下點擊，避免誤按卡片上的按鈕
+document.addEventListener("click", e => { if (lpFired) { lpFired = false; e.stopPropagation(); e.preventDefault(); } }, true);
+
+let cfmId = null;
+function askCancel(id){
+  const o = orders.find(x => x.id === id); if (!o) return;
+  cfmId = id;
+  const cx = isCx(o);
+  document.getElementById("cfmT").textContent = cx ? "復原這張訂單？" : "取消這張訂單？";
+  document.getElementById("cfmN").textContent = cn(o.no);
+  document.getElementById("cfmD").textContent = `${o.name ? o.name + "・" : ""}${o.time}・${money(o.total)}\n` + o.items.map(l => `${l.name}×${l.qty}`).join("、");
+  const y = document.getElementById("cfmYes");
+  y.textContent = cx ? "復原訂單" : "確定取消"; y.classList.toggle("rs", cx);
+  document.getElementById("cfm").hidden = false;
+}
+document.getElementById("cfmNo").addEventListener("click", () => { document.getElementById("cfm").hidden = true; cfmId = null; });
+document.getElementById("cfm").addEventListener("click", e => { if (e.target.id === "cfm") { e.currentTarget.hidden = true; cfmId = null; } });
+document.getElementById("cfmYes").addEventListener("click", () => {
+  const o = orders.find(x => x.id === cfmId); document.getElementById("cfm").hidden = true; cfmId = null; if (!o) return;
+  if (isCx(o)) { o.status = o.prevStatus || "done"; delete o.prevStatus; delete o.cancelAt; toast(`↩️ ${cn(o.no)} 已復原`, false); }
+  else { o.prevStatus = o.status || "done"; o.status = "cancel"; o.cancelAt = hm(new Date()); toast(`🗑 ${cn(o.no)} 已取消（不列入營業額）`, false); }
+  save(); renderQueue(); renderStats();
+});
+
 // ---------- 統計 ----------
 let viewDate = ymd(new Date());
 const dPick = document.getElementById("dPick");
@@ -442,15 +506,16 @@ function aggItems(list){
 }
 function renderStats(){
   dPick.value = viewDate;
-  const day = orders.filter(o => o.date === viewDate);
+  const dayAll = orders.filter(o => o.date === viewDate);
+  const day = dayAll.filter(o => !isCx(o)), cxN = dayAll.length - day.length;
   const rev = day.reduce((a,o)=>a+o.total,0), n = day.length;
   const qty = day.reduce((a,o)=>a+o.items.reduce((b,l)=>b+l.qty,0),0);
   const dine = day.filter(o=>o.type==="內用").length;
-  const mon = orders.filter(o => o.date.slice(0,7) === viewDate.slice(0,7));
+  const mon = orders.filter(o => !isCx(o) && o.date.slice(0,7) === viewDate.slice(0,7));
   const monRev = mon.reduce((a,o)=>a+o.total,0);
   document.getElementById("kpis").innerHTML = `
     <div class="kpi"><div class="l">營業額</div><div class="v money">${money(rev)}</div><div class="s">${viewDate}</div></div>
-    <div class="kpi"><div class="l">訂單數</div><div class="v">${n}</div><div class="s">共 ${qty} 份</div></div>
+    <div class="kpi"><div class="l">訂單數</div><div class="v">${n}</div><div class="s">共 ${qty} 份${cxN ? `・取消 ${cxN} 單` : ""}</div></div>
     <div class="kpi"><div class="l">平均每單</div><div class="v">${n ? money(Math.round(rev/n)) : "—"}</div><div class="s">內用 ${dine}・外帶 ${n-dine}</div></div>
     <div class="kpi"><div class="l">本月累計</div><div class="v money">${money(monRev)}</div><div class="s">${viewDate.slice(0,7)}・${mon.length} 單</div></div>`;
 
@@ -470,28 +535,22 @@ function renderStats(){
   }
   document.getElementById("hours").innerHTML = `<div class="hours">${hh}</div>`;
 
-  document.getElementById("olist").innerHTML = day.length ? day.slice().reverse().map(o => `
-    <div class="o"><div class="t"><b>${cn(o.no)}</b>${o.time}<span class="tag">${o.type}</span></div>
+  document.getElementById("olist").innerHTML = dayAll.length ? dayAll.slice().sort((a,b)=>b.no-a.no).map(o => `
+    <div class="o lp${isCx(o)?' cx':''}" data-oid="${o.id}"><div class="t"><b>${cn(o.no)}</b>${o.time}<span class="tag">${o.type}</span>${isCx(o)?'<span class="tag cx">已取消</span>':''}</div>
       <div class="d">${o.name ? `<b>${esc(o.name)}</b>　` : ""}${o.items.map(l => `${esc(l.name)} ×${l.qty}`).join("、")}</div>
-      <div class="a">${money(o.total)}</div><button class="del" data-del="${o.id}">刪除</button></div>`).join("")
+      <div class="a">${money(o.total)}</div></div>`).join("")
     : `<div class="none">這一天沒有訂單</div>`;
 
   const kb = (new Blob([localStorage.getItem(KEY)||""]).size/1024).toFixed(0);
   document.getElementById("storeInfo").textContent = `目前共 ${orders.length} 筆訂單（約 ${kb} KB）`;
 }
-// 刪除要按兩次，避免誤刪
-document.getElementById("olist").addEventListener("click", e => {
-  const b = e.target.closest("[data-del]"); if (!b) return;
-  if (!b.classList.contains("arm")) { b.classList.add("arm"); b.textContent = "確定刪除？"; setTimeout(()=>{ b.classList.remove("arm"); b.textContent="刪除"; }, 3000); return; }
-  orders = orders.filter(o => o.id !== b.dataset.del); save(); renderStats(); renderCart();
-});
-
 // ---------- 匯出 Excel ----------
 document.querySelector(".exp").addEventListener("click", e => {
   const b = e.target.closest("[data-x]"); if (!b) return;
   const mode = b.dataset.x;
-  const list = orders.filter(o => mode === "all" ? true : mode === "month" ? o.date.slice(0,7) === viewDate.slice(0,7) : o.date === viewDate)
+  const inRange = orders.filter(o => mode === "all" ? true : mode === "month" ? o.date.slice(0,7) === viewDate.slice(0,7) : o.date === viewDate)
                      .slice().sort((a,b)=> (a.date+a.time).localeCompare(b.date+b.time) || a.no-b.no);
+  const list = inRange.filter(o => !isCx(o)); cxList = inRange.filter(isCx);
   if (!list.length) { toast("這個範圍沒有訂單", false); return; }
   const label = mode === "all" ? "全部" : mode === "month" ? viewDate.slice(0,7) : viewDate;
   exportXlsx(list, `${SHOP.name.zh}_銷售_${label}`);
@@ -527,6 +586,8 @@ function exportXlsx(list, fname){
     add(daily,  "每日彙總", [12,8,8,10,8,8,10]);
     add(items,  "品項統計", [16,8,10,12], "D");
     add(detail, "訂單明細", [12,8,6,14,10,16,6,6,8,10]);
+    if (cxList.length) add(cxList.map(o => ({ "日期": o.date, "時間": o.time, "叫號": cn(o.no), "點餐人": o.name || "",
+      "內容": o.items.map(l => `${l.name}×${l.qty}`).join("、"), "金額": o.total, "取消時間": o.cancelAt || "" })), "已取消", [12,8,6,14,36,8,10]);
     XLSX.writeFile(wb, fname + ".xlsx");
     toast("📥 已匯出 Excel", false);
   } else {
