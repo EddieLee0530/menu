@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Menu</title>
+<style>
+  :root{
+    --bg:#faf7f2; --card:#fff; --ink:#2b2522; --muted:#8a7f76;
+    --accent:#b5452b; --line:#ece4d9; --chip:#f3ece2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,"PingFang TC","Noto Sans TC","Hiragino Sans","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+       background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:40px}
+  header{padding:28px 20px 14px;text-align:center}
+  header h1{font-size:26px;letter-spacing:.04em}
+  .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+  .langs{display:flex;gap:6px;justify-content:center;padding:10px 12px 8px}
+  .langs button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;
+       padding:7px 14px;font-size:14px;cursor:pointer}
+  .langs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .cats{display:flex;gap:18px;overflow-x:auto;padding:4px 20px 10px;scrollbar-width:none}
+  .cats::-webkit-scrollbar{display:none}
+  .cats a{white-space:nowrap;text-decoration:none;color:var(--muted);font-size:15px;padding-bottom:4px;border-bottom:2px solid transparent}
+  .cats a.on{color:var(--ink);border-color:var(--accent)}
+  main{max-width:680px;margin:0 auto;padding:0 14px}
+  section{padding-top:22px;scroll-margin-top:100px}
+  section h2{font-size:19px;margin:0 6px 12px}
+  .item{display:flex;gap:14px;background:var(--card);border-radius:14px;padding:10px;margin-bottom:12px;
+        box-shadow:0 1px 3px rgba(0,0,0,.05)}
+  .ph{flex:0 0 110px;height:110px;border-radius:10px;overflow:hidden;background:var(--chip);cursor:zoom-in}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .ph .none{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:34px;opacity:.35}
+  .info{flex:1;min-width:0;display:flex;flex-direction:column;padding:2px 2px 2px 0}
+  .info h3{font-size:16.5px;line-height:1.35}
+  .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .desc{font-size:13.5px;color:#5b524b;margin-top:6px;line-height:1.45}
+  .row{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .price{font-weight:700;color:var(--accent);font-size:16px;margin-right:auto}
+  .tag{font-size:11.5px;background:var(--chip);border-radius:10px;padding:2px 8px}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 20px 0;line-height:1.6}
+  .zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+  .zoom.show{display:flex}
+  .zoom img{max-width:100%;max-height:100%;border-radius:10px}
+</style>
+</head>
+<body>
+<header><h1 id="shop"></h1></header>
+<div class="top">
+  <div class="langs" id="langs"></div>
+  <nav class="cats" id="cats"></nav>
+</div>
+<main id="menu"></main>
+<footer id="note"></footer>
+<div class="zoom" id="zoom" onclick="this.classList.remove('show')"><img alt=""></div>
+
+<script src="menu.js"></script>
+<script>
+const LANGS = [["zh","中文"],["en","English"],["ja","日本語"],["ko","한국어"]];
+const TAGS = {
+  spicy:{zh:"🌶 辣",en:"🌶 Spicy",ja:"🌶 辛口",ko:"🌶 매운맛"},
+  veg:{zh:"🌱 素食",en:"🌱 Vegetarian",ja:"🌱 ベジタリアン",ko:"🌱 채식"},
+  new:{zh:"✨ 新品",en:"✨ New",ja:"✨ 新メニュー",ko:"✨ 신메뉴"},
+  rec:{zh:"👍 推薦",en:"👍 Popular",ja:"👍 おすすめ",ko:"👍 추천"}
+};
+const HTML_LANG = {zh:"zh-Hant",en:"en",ja:"ja",ko:"ko"};
+
+function pickLang(){
+  const q = new URLSearchParams(location.search).get("lang");
+  if (q && TAGS.veg[q]) return q;
+  try { const s = localStorage.getItem("menuLang"); if (s && TAGS.veg[s]) return s; } catch(e){}
+  const n = (navigator.language||"zh").slice(0,2).toLowerCase();
+  return TAGS.veg[n] ? n : "en";
+}
+let lang = pickLang();
+const esc = s => String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function render(){
+  document.documentElement.lang = HTML_LANG[lang];
+  document.title = SHOP.name[lang] + " · Menu";
+  document.getElementById("shop").textContent = SHOP.name[lang];
+  document.getElementById("note").textContent = SHOP.note[lang] || "";
+
+  document.getElementById("langs").innerHTML = LANGS.map(([k,v]) =>
+    `<button class="${k===lang?'on':''}" data-l="${k}">${v}</button>`).join("");
+
+  const cats = CATEGORIES.filter(c => MENU.some(m => m.cat === c.id));
+  document.getElementById("cats").innerHTML = cats.map((c,i) =>
+    `<a href="#c-${c.id}" class="${i===0?'on':''}">${esc(c.name[lang])}</a>`).join("");
+
+  document.getElementById("menu").innerHTML = cats.map(c => `
+    <section id="c-${c.id}"><h2>${esc(c.name[lang])}</h2>
+    ${MENU.filter(m => m.cat === c.id).map(m => `
+      <div class="item">
+        <div class="ph">${m.img
+          ? `<img src="images/${esc(m.img)}" alt="${esc(m.name[lang])}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=none>🍽</div>'">`
+          : `<div class="none">🍽</div>`}</div>
+        <div class="info">
+          <h3>${esc(m.name[lang])}</h3>
+          ${lang!=="zh" ? `<div class="sub">${esc(m.name.zh)}</div>` : ""}
+          ${m.desc && m.desc[lang] ? `<div class="desc">${esc(m.desc[lang])}</div>` : ""}
+          <div class="row">
+            <span class="price">${SHOP.currency} ${m.price}</span>
+            ${(m.tags||[]).filter(t=>TAGS[t]).map(t => `<span class="tag">${TAGS[t][lang]}</span>`).join("")}
+          </div>
+        </div>
+      </div>`).join("")}
+    </section>`).join("");
+  watchCats();
+}
+
+document.getElementById("langs").addEventListener("click", e => {
+  const l = e.target.dataset.l; if (!l) return;
+  lang = l;
+  try { localStorage.setItem("menuLang", l); } catch(e){}
+  render();
+});
+document.getElementById("menu").addEventListener("click", e => {
+  const img = e.target.closest(".ph img"); if (!img) return;
+  const z = document.getElementById("zoom");
+  z.querySelector("img").src = img.src; z.classList.add("show");
+});
+
+let obs;
+function watchCats(){
+  if (obs) obs.disconnect();
+  obs = new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return;
+    document.querySelectorAll(".cats a").forEach(a =>
+      a.classList.toggle("on", a.getAttribute("href") === "#" + en.target.id));
+  }), {rootMargin:"-110px 0px -65% 0px"});
+  document.querySelectorAll("main section").forEach(s => obs.observe(s));
+}
+render();
+</script>
+</body>
+</html>
