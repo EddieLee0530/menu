@@ -117,13 +117,57 @@
          box-shadow:0 8px 24px rgba(0,0,0,.25);transition:transform .2s;max-width:92vw}
   .toast.show{transform:translateX(-50%) translateY(0)}
   .toast button{border:none;background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;font-size:16px;font-weight:800}
+  /* 點餐人 */
+  .who{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .who label{font-size:16px;font-weight:700;white-space:nowrap}
+  .who input{flex:1;min-width:0;font-size:18px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;font-family:inherit;background:#fff}
+  .who input:focus{outline:none;border-color:var(--accent)}
+  .cart-hd .no b{color:var(--accent);font-size:17px}
+
+  /* 結帳完成大號碼 */
+  .done{position:fixed;inset:0;z-index:70;background:rgba(20,16,14,.82);display:flex;align-items:center;justify-content:center;padding:20px}
+  .done-card{background:#fff;border-radius:24px;padding:26px 28px;text-align:center;min-width:280px;max-width:92vw;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+  .done-card .lb{font-size:18px;color:var(--muted);font-weight:700}
+  .done-card .big{font-size:96px;font-weight:900;color:var(--accent);line-height:1;margin:8px 0 6px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  .done-card .who2{font-size:26px;font-weight:800;min-height:1em}
+  .done-card .amt{font-size:20px;color:var(--muted);margin-top:6px}
+  .done-card .row2{display:flex;gap:10px;margin-top:20px}
+  .done-card .row2 button{flex:1;border:none;border-radius:14px;padding:15px;font-size:19px;font-weight:800}
+  .done-card .u{background:var(--chip);color:var(--ink)} .done-card .k{background:var(--ok);color:#fff}
+
+  /* 叫號分頁 */
+  .queue{max-width:960px;margin:0 auto;padding:14px 14px 40px}
+  .qsec{margin-bottom:18px}
+  .qsec h3{font-size:17px;color:var(--muted);margin:0 4px 10px;display:flex;align-items:center;gap:8px}
+  .qsec h3 .c{background:var(--ink);color:#fff;border-radius:10px;padding:1px 9px;font-size:14px}
+  .qgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+  .qc{background:var(--card);border-radius:16px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);border-left:6px solid var(--line);display:flex;flex-direction:column;gap:8px}
+  .qc.wait{border-left-color:#d99a2b} .qc.called{border-left-color:var(--accent)} .qc.fin{opacity:.6}
+  .qc .top{display:flex;align-items:baseline;gap:10px}
+  .qc .num{font-size:40px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
+  .qc .nm{font-size:20px;font-weight:800;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .qc .tm{font-size:14px;color:var(--muted);white-space:nowrap}
+  .qc .its{font-size:16px;line-height:1.5}
+  .qc .acts2{display:flex;gap:8px}
+  .qc .acts2 button{flex:1;border:none;border-radius:12px;padding:12px;font-size:18px;font-weight:800}
+  .qc .call{background:var(--accent);color:#fff} .qc .pick{background:var(--ok);color:#fff} .qc .back{background:var(--chip);color:var(--ink)}
+  .qempty{color:var(--muted);font-size:16px;padding:4px 6px}
+  .fin-toggle{border:none;background:transparent;color:var(--muted);font-size:16px;font-weight:700;padding:4px}
+
+  /* 全螢幕叫號 */
+  .callscr{position:fixed;inset:0;z-index:80;background:#1b1512;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+  .callscr .l1{font-size:28px;color:#e8c9a8;font-weight:700;letter-spacing:.1em}
+  .callscr .n1{font-size:min(40vw,240px);font-weight:900;line-height:1;color:#ffb37a;font-variant-numeric:tabular-nums;margin:10px 0}
+  .callscr .w1{font-size:min(9vw,52px);font-weight:800}
+  .callscr .l2{font-size:22px;color:#bfb3a8;margin-top:12px}
+  .callscr .x2{margin-top:34px;border:none;background:#fff;color:#1b1512;border-radius:16px;padding:16px 40px;font-size:22px;font-weight:800}
   [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <div class="hd">
   <h1 id="title">收銀</h1>
-  <div class="tabs"><button data-tab="pos" class="on">收銀</button><button data-tab="stats">統計</button></div>
+  <div class="tabs"><button data-tab="pos" class="on">收銀</button><button data-tab="queue">叫號 <span id="qBadge"></span></button><button data-tab="stats">統計</button></div>
 </div>
 
 <!-- 收銀 -->
@@ -133,11 +177,19 @@
     <div class="cart-hd"><b>本單</b><span class="no" id="nextNo"></span></div>
     <div class="lines" id="lines"></div>
     <div class="foot">
+      <div class="who"><label for="who">點餐人</label><input id="who" type="text" maxlength="20" placeholder="例：王先生、3號桌（可不填）" autocomplete="off"></div>
       <div class="seg" id="seg"><button data-t="內用" class="on">內用</button><button data-t="外帶">外帶</button></div>
       <div class="tot"><span id="cnt">0 項</span><span id="sum">$0</span></div>
       <div class="btns"><button class="clr" id="clr">清除</button><button class="pay" id="pay" disabled>結帳</button></div>
     </div>
   </div>
+</div>
+
+<!-- 叫號 -->
+<div class="queue" id="vQueue" hidden>
+  <div class="qsec"><h3>製作中 <span class="c" id="cWait">0</span></h3><div class="qgrid" id="qWait"></div></div>
+  <div class="qsec"><h3>已叫號・等待取餐 <span class="c" id="cCalled">0</span></h3><div class="qgrid" id="qCalled"></div></div>
+  <div class="qsec"><h3>已取餐 <span class="c" id="cFin">0</span> <button class="fin-toggle" id="finToggle">顯示</button></h3><div class="qgrid" id="qFin" hidden></div></div>
 </div>
 
 <!-- 統計 -->
@@ -164,6 +216,24 @@
 </div>
 
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">撤銷</button></div>
+
+<div class="done" id="done" hidden>
+  <div class="done-card">
+    <div class="lb">取餐號碼</div>
+    <div class="big" id="dNum"></div>
+    <div class="who2" id="dWho"></div>
+    <div class="amt" id="dAmt"></div>
+    <div class="row2"><button class="u" id="dUndo">撤銷這單</button><button class="k" id="dOk">好</button></div>
+  </div>
+</div>
+
+<div class="callscr" id="callscr" hidden>
+  <div class="l1">請取餐　ORDER READY</div>
+  <div class="n1" id="cNum"></div>
+  <div class="w1" id="cWho"></div>
+  <div class="l2" id="cItems"></div>
+  <button class="x2" id="cClose">關閉</button>
+</div>
 
 <script src="menu.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
@@ -215,9 +285,11 @@ function renderCart(){
   document.getElementById("cnt").textContent = cnt + " 項";
   document.getElementById("sum").textContent = money(total);
   document.getElementById("pay").disabled = !list.length;
-  document.getElementById("nextNo").textContent = "下一單 #" + nextNo();
+  document.getElementById("nextNo").innerHTML = "下一號 <b>" + cn(nextNo()) + "</b>";
 }
+// 流水叫號：每天從 001 開始
 function nextNo(){ const t = ymd(new Date()); return orders.filter(o => o.date === t).reduce((a,o)=>Math.max(a,o.no),0) + 1; }
+const cn = n => String(n).padStart(3,"0");
 function bump(name, d){
   const q = Math.max(0, Math.min(99, (cart[name]||0) + d));
   if (q) cart[name] = q; else delete cart[name];
@@ -241,22 +313,38 @@ let lastId = null, toastTimer = null;
 document.getElementById("pay").addEventListener("click", () => {
   const items = cartList(); if (!items.length) return;
   const now = new Date();
+  const whoEl = document.getElementById("who");
   const o = { id: now.getTime() + "-" + Math.random().toString(36).slice(2,6), date: ymd(now), time: hm(now),
-              no: nextNo(), type: dineType, items, total: items.reduce((a,l)=>a+l.price*l.qty,0) };
+              no: nextNo(), name: whoEl.value.trim(), type: dineType, status: "wait",
+              items, total: items.reduce((a,l)=>a+l.price*l.qty,0) };
   orders.push(o);
   if (!save()) return;
   lastId = o.id;
-  cart = {}; renderItems(); renderCart();
-  toast(`✅ #${o.no} 已記錄　${money(o.total)}`, true);
+  cart = {}; whoEl.value = ""; renderItems(); renderCart(); renderQueue();
+  // 大字顯示取餐號碼，方便告訴客人
+  document.getElementById("dNum").textContent = cn(o.no);
+  document.getElementById("dWho").textContent = o.name;
+  document.getElementById("dAmt").textContent = `${o.type}・${money(o.total)}`;
+  document.getElementById("done").hidden = false;
+  clearTimeout(doneTimer); doneTimer = setTimeout(closeDone, 8000);
 });
-document.getElementById("tUndo").addEventListener("click", () => {
+let doneTimer = null;
+function closeDone(){ document.getElementById("done").hidden = true; clearTimeout(doneTimer); }
+document.getElementById("dOk").addEventListener("click", () => { closeDone(); lastId = null; });
+document.getElementById("done").addEventListener("click", e => { if (e.target.id === "done") { closeDone(); lastId = null; } });
+document.getElementById("dUndo").addEventListener("click", () => { closeDone(); undoLast(); });
+document.getElementById("tUndo").addEventListener("click", undoLast);
+function undoLast(){
   if (!lastId) return;
   const o = orders.find(x => x.id === lastId);
   orders = orders.filter(x => x.id !== lastId); save();
-  if (o) { cart = Object.fromEntries(o.items.filter(l => byName[l.name]).map(l => [l.name, l.qty])); }
-  lastId = null; renderItems(); renderCart(); renderStats();
+  if (o) {
+    cart = Object.fromEntries(o.items.filter(l => byName[l.name]).map(l => [l.name, l.qty]));
+    document.getElementById("who").value = o.name || "";
+  }
+  lastId = null; renderItems(); renderCart(); renderStats(); renderQueue();
   toast("已撤銷，品項放回本單", false);
-});
+}
 function toast(msg, undo){
   document.getElementById("tMsg").textContent = msg;
   document.getElementById("tUndo").hidden = !undo;
@@ -271,9 +359,69 @@ document.querySelector(".tabs").addEventListener("click", e => {
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
   document.getElementById("vPos").hidden = b.dataset.tab !== "pos";
   document.getElementById("vStats").hidden = b.dataset.tab !== "stats";
+  document.getElementById("vQueue").hidden = b.dataset.tab !== "queue";
   if (b.dataset.tab === "stats") renderStats();
+  if (b.dataset.tab === "queue") renderQueue();
   window.scrollTo(0,0);
 });
+
+// ---------- 叫號 ----------
+const stOf = o => o.status || "done";
+let showFin = false;
+function qCard(o){
+  const s = stOf(o);
+  const btns = s === "wait"   ? `<button class="call" data-call="${o.id}">📢 叫號</button><button class="pick" data-pick="${o.id}">已取餐</button>`
+             : s === "called" ? `<button class="back" data-call="${o.id}">再叫一次</button><button class="pick" data-pick="${o.id}">已取餐</button>`
+             :                  `<button class="back" data-undo="${o.id}">改回等待</button>`;
+  return `<div class="qc ${s === "done" ? "fin" : s}">
+    <div class="top"><span class="num">${cn(o.no)}</span><span class="nm">${esc(o.name || "")}</span><span class="tm">${o.time}・${o.type}</span></div>
+    <div class="its">${o.items.map(l => `${esc(l.name)} ×${l.qty}`).join("、")}</div>
+    <div class="acts2">${btns}</div></div>`;
+}
+function renderQueue(){
+  const today = orders.filter(o => o.date === ymd(new Date())).sort((a,b) => a.no - b.no);
+  const w = today.filter(o => stOf(o) === "wait"), c = today.filter(o => stOf(o) === "called"), f = today.filter(o => stOf(o) === "done").reverse();
+  const put = (id, list, empty) => document.getElementById(id).innerHTML = list.length ? list.map(qCard).join("") : `<div class="qempty">${empty}</div>`;
+  put("qWait", w, "目前沒有製作中的訂單"); put("qCalled", c, "沒有等待取餐的客人"); put("qFin", f, "今天還沒有");
+  document.getElementById("cWait").textContent = w.length;
+  document.getElementById("cCalled").textContent = c.length;
+  document.getElementById("cFin").textContent = f.length;
+  document.getElementById("qFin").hidden = !showFin;
+  document.getElementById("finToggle").textContent = showFin ? "收起" : "顯示";
+  const n = w.length + c.length;
+  document.getElementById("qBadge").textContent = n ? `(${n})` : "";
+}
+document.getElementById("finToggle").addEventListener("click", () => { showFin = !showFin; renderQueue(); });
+document.getElementById("vQueue").addEventListener("click", e => {
+  const call = e.target.closest("[data-call]"), pick = e.target.closest("[data-pick]"), back = e.target.closest("[data-undo]");
+  const id = call ? call.dataset.call : pick ? pick.dataset.pick : back ? back.dataset.undo : null;
+  const o = orders.find(x => x.id === id); if (!o) return;
+  if (call) { o.status = "called"; save(); renderQueue(); showCall(o); }
+  if (pick) { o.status = "done"; save(); renderQueue(); }
+  if (back) { o.status = "wait"; save(); renderQueue(); }
+});
+function showCall(o){
+  document.getElementById("cNum").textContent = cn(o.no);
+  document.getElementById("cWho").textContent = o.name || "";
+  document.getElementById("cItems").textContent = o.items.map(l => `${l.name} ×${l.qty}`).join("、");
+  document.getElementById("callscr").hidden = false;
+  beep();
+}
+document.getElementById("cClose").addEventListener("click", () => { document.getElementById("callscr").hidden = true; });
+document.getElementById("callscr").addEventListener("click", e => { if (e.target.id === "callscr") e.currentTarget.hidden = true; });
+function beep(){
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.35].forEach(t => {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = "sine"; o.frequency.value = t ? 660 : 880;
+      g.gain.setValueAtTime(0.0001, ac.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.4, ac.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + t + 0.3);
+      o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + 0.32);
+    });
+  } catch(e){}
+}
 
 // ---------- 統計 ----------
 let viewDate = ymd(new Date());
@@ -323,8 +471,8 @@ function renderStats(){
   document.getElementById("hours").innerHTML = `<div class="hours">${hh}</div>`;
 
   document.getElementById("olist").innerHTML = day.length ? day.slice().reverse().map(o => `
-    <div class="o"><div class="t"><b>#${o.no}</b>${o.time}<span class="tag">${o.type}</span></div>
-      <div class="d">${o.items.map(l => `${esc(l.name)} ×${l.qty}`).join("、")}</div>
+    <div class="o"><div class="t"><b>${cn(o.no)}</b>${o.time}<span class="tag">${o.type}</span></div>
+      <div class="d">${o.name ? `<b>${esc(o.name)}</b>　` : ""}${o.items.map(l => `${esc(l.name)} ×${l.qty}`).join("、")}</div>
       <div class="a">${money(o.total)}</div><button class="del" data-del="${o.id}">刪除</button></div>`).join("")
     : `<div class="none">這一天沒有訂單</div>`;
 
@@ -353,7 +501,7 @@ function exportXlsx(list, fname){
   // 訂單明細：一個品項一列
   const detail = [];
   list.forEach(o => o.items.forEach(l => detail.push({
-    "日期": o.date, "時間": o.time, "單號": o.no, "內用/外帶": o.type,
+    "日期": o.date, "時間": o.time, "叫號": cn(o.no), "點餐人": o.name || "", "內用/外帶": o.type,
     "品項": l.name, "單價": l.price, "數量": l.qty, "小計": l.price*l.qty, "該單總額": o.total })));
   // 每日彙總
   const days = {};
@@ -378,7 +526,7 @@ function exportXlsx(list, fname){
     };
     add(daily,  "每日彙總", [12,8,8,10,8,8,10]);
     add(items,  "品項統計", [16,8,10,12], "D");
-    add(detail, "訂單明細", [12,8,6,10,16,6,6,8,10]);
+    add(detail, "訂單明細", [12,8,6,14,10,16,6,6,8,10]);
     XLSX.writeFile(wb, fname + ".xlsx");
     toast("📥 已匯出 Excel", false);
   } else {
@@ -392,7 +540,7 @@ function exportXlsx(list, fname){
   }
 }
 
-renderItems(); renderCart();
+renderItems(); renderCart(); renderQueue();
 </script>
 </body>
 </html>
