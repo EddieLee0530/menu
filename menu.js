@@ -7,10 +7,10 @@
 const SHOP = {
   name: { zh: "第三市場大麵羹", en: "Third Market Da Mian Geng", ja: "第三市場 大麺羹", ko: "제3시장 다몐겅" },
   note: {
-    zh: "價格為新台幣",
-    en: "Prices in New Taiwan Dollars (NT$) · Show this screen to the staff to order",
-    ja: "価格は台湾ドル（NT$）です・ご注文の際はこの画面をスタッフにお見せください",
-    ko: "가격은 대만 달러(NT$)입니다 · 주문하실 때 이 화면을 직원에게 보여주세요"
+    zh: "價格為新台幣・按 + 選擇數量，完成後將點餐明細給店員看",
+    en: "Prices in NT$ · Tap + to choose, then show your order to the staff",
+    ja: "価格は台湾ドル（NT$）です・＋で数量を選び、注文内容をスタッフにお見せください",
+    ko: "가격은 대만 달러(NT$)입니다 · +를 눌러 수량을 고른 후 주문 내역을 직원에게 보여주세요"
   },
   currency: "NT$"
 };

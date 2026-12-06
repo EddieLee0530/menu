@@ -11,7 +11,8 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:-apple-system,"PingFang TC","Noto Sans TC","Hiragino Sans","Apple SD Gothic Neo","Noto Sans KR",sans-serif;
-       background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:40px}
+       background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:110px}
+  button{font-family:inherit}
   header{padding:28px 20px 14px;text-align:center}
   header h1{font-size:26px;letter-spacing:.04em}
   .top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
@@ -27,7 +28,8 @@
   section{padding-top:22px;scroll-margin-top:100px}
   section h2{font-size:19px;margin:0 6px 12px}
   .item{display:flex;gap:14px;background:var(--card);border-radius:14px;padding:10px;margin-bottom:12px;
-        box-shadow:0 1px 3px rgba(0,0,0,.05)}
+        box-shadow:0 1px 3px rgba(0,0,0,.05);border:2px solid transparent;transition:border-color .15s}
+  .item.picked{border-color:var(--accent)}
   .ph{flex:0 0 110px;height:110px;border-radius:10px;overflow:hidden;background:var(--chip);cursor:zoom-in}
   .ph img{width:100%;height:100%;object-fit:cover;display:block}
   .ph .none{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:34px;opacity:.35}
@@ -38,6 +40,49 @@
   .row{margin-top:auto;padding-top:8px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .price{font-weight:700;color:var(--accent);font-size:16px;margin-right:auto}
   .tag{font-size:11.5px;background:var(--chip);border-radius:10px;padding:2px 8px}
+
+  /* 數量按鈕 */
+  .qty{display:flex;align-items:center;gap:2px;margin-left:auto}
+  .qty button{width:36px;height:36px;border-radius:50%;border:none;font-size:22px;line-height:1;cursor:pointer;
+       display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+  .qty .plus{background:var(--accent);color:#fff}
+  .qty .minus{background:var(--chip);color:var(--ink)}
+  .qty .n{min-width:30px;text-align:center;font-weight:700;font-size:17px}
+
+  /* 底部購物列 */
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+       background:linear-gradient(transparent,var(--bg) 30%);display:none}
+  .bar.show{display:block}
+  .bar button{width:100%;max-width:652px;margin:0 auto;display:flex;align-items:center;gap:10px;
+       background:var(--ink);color:#fff;border:none;border-radius:14px;padding:15px 18px;font-size:16.5px;cursor:pointer;
+       box-shadow:0 4px 16px rgba(0,0,0,.18)}
+  .bar .cnt{background:var(--accent);border-radius:12px;min-width:26px;padding:2px 8px;font-weight:700;font-size:14px}
+  .bar .go{margin-left:auto;font-weight:700}
+
+  /* 點餐總結 */
+  .sum{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;display:none}
+  .sum.show{display:block}
+  .sum-in{max-width:560px;margin:0 auto;padding:22px 18px calc(30px + env(safe-area-inset-bottom))}
+  .sum-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  .sum-hd h2{font-size:22px}
+  .x{background:var(--chip);border:none;border-radius:20px;padding:8px 14px;font-size:14px;cursor:pointer}
+  .hint{background:#fff4e5;border:1px solid #f2d6a8;border-radius:12px;padding:11px 14px;font-size:14.5px;margin:12px 0 16px;line-height:1.45}
+  .ticket{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .ticket .shop{font-size:15px;color:var(--muted);text-align:center;margin-bottom:12px}
+  .line{display:flex;align-items:baseline;gap:10px;padding:12px 0;border-bottom:1px dashed var(--line)}
+  .line:last-of-type{border-bottom:none}
+  .line .zh{font-size:24px;font-weight:700;flex:1;min-width:0}
+  .line .zh small{display:block;font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+  .line .q{font-size:24px;font-weight:700;color:var(--accent);white-space:nowrap}
+  .line .s{font-size:15px;color:var(--muted);min-width:70px;text-align:right;white-space:nowrap}
+  .total{display:flex;justify-content:space-between;align-items:baseline;border-top:2px solid var(--ink);margin-top:8px;padding-top:14px}
+  .total span:first-child{font-size:18px}
+  .total span:last-child{font-size:30px;font-weight:800;color:var(--accent)}
+  .acts{display:flex;gap:10px;margin-top:18px}
+  .acts button{flex:1;border-radius:12px;padding:14px;font-size:15.5px;cursor:pointer}
+  .acts .edit{background:var(--ink);color:#fff;border:none}
+  .acts .clear{background:transparent;color:var(--muted);border:1px solid var(--line)}
+
   footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 20px 0;line-height:1.6}
   .zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
   .zoom.show{display:flex}
@@ -52,6 +97,9 @@
 </div>
 <main id="menu"></main>
 <footer id="note"></footer>
+
+<div class="bar" id="bar"><button id="barBtn"></button></div>
+<div class="sum" id="sum"><div class="sum-in" id="sumIn"></div></div>
 <div class="zoom" id="zoom" onclick="this.classList.remove('show')"><img alt=""></div>
 
 <script src="menu.js"></script>
@@ -63,17 +111,44 @@ const TAGS = {
   new:{zh:"✨ 新品",en:"✨ New",ja:"✨ 新メニュー",ko:"✨ 신메뉴"},
   rec:{zh:"👍 推薦",en:"👍 Popular",ja:"👍 おすすめ",ko:"👍 추천"}
 };
+const T = {
+  view:  {zh:"查看點餐",       en:"Review order",            ja:"注文を確認",                 ko:"주문 확인"},
+  title: {zh:"點餐明細",       en:"Your order",              ja:"ご注文内容",                 ko:"주문 내역"},
+  hint:  {zh:"請將此畫面出示給店員點餐。", en:"Please show this screen to the staff to place your order.",
+          ja:"この画面をスタッフにお見せください。", ko:"이 화면을 직원에게 보여주세요."},
+  total: {zh:"合計",           en:"Total",                   ja:"合計",                       ko:"합계"},
+  items: {zh:"項",             en:"items",                   ja:"点",                         ko:"개"},
+  edit:  {zh:"繼續點餐",       en:"Add more",                ja:"追加する",                   ko:"더 주문하기"},
+  clear: {zh:"清除重點",       en:"Clear order",             ja:"クリア",                     ko:"모두 지우기"},
+  back:  {zh:"返回",           en:"Back",                    ja:"戻る",                       ko:"뒤로"}
+};
 const HTML_LANG = {zh:"zh-Hant",en:"en",ja:"ja",ko:"ko"};
 
 function pickLang(){
   const q = new URLSearchParams(location.search).get("lang");
-  if (q && TAGS.veg[q]) return q;
-  try { const s = localStorage.getItem("menuLang"); if (s && TAGS.veg[s]) return s; } catch(e){}
+  if (q && T.view[q]) return q;
+  try { const s = localStorage.getItem("menuLang"); if (s && T.view[s]) return s; } catch(e){}
   const n = (navigator.language||"zh").slice(0,2).toLowerCase();
-  return TAGS.veg[n] ? n : "en";
+  return T.view[n] ? n : "en";
 }
 let lang = pickLang();
 const esc = s => String(s||"").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const money = n => SHOP.currency + " " + n;
+
+// 購物車：以菜單序號為 key，存在手機上，重新整理也不會不見
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("menuCart") || "{}") || {}; } catch(e){ cart = {}; }
+for (const k in cart) if (!MENU[k] || !(cart[k] > 0)) delete cart[k];
+function saveCart(){ try { localStorage.setItem("menuCart", JSON.stringify(cart)); } catch(e){} }
+const cartCount = () => Object.values(cart).reduce((a,b)=>a+b,0);
+const cartTotal = () => Object.entries(cart).reduce((a,[i,q])=>a + MENU[i].price*q, 0);
+
+function qtyHTML(i){
+  const q = cart[i] || 0;
+  return q
+    ? `<button class="minus" data-d="-1" data-i="${i}" aria-label="-">−</button><span class="n">${q}</span><button class="plus" data-d="1" data-i="${i}" aria-label="+">+</button>`
+    : `<button class="plus" data-d="1" data-i="${i}" aria-label="+">+</button>`;
+}
 
 function render(){
   document.documentElement.lang = HTML_LANG[lang];
@@ -90,8 +165,8 @@ function render(){
 
   document.getElementById("menu").innerHTML = cats.map(c => `
     <section id="c-${c.id}"><h2>${esc(c.name[lang])}</h2>
-    ${MENU.filter(m => m.cat === c.id).map(m => `
-      <div class="item">
+    ${MENU.map((m,i) => m.cat !== c.id ? "" : `
+      <div class="item${cart[i]?' picked':''}" id="it-${i}">
         <div class="ph">${m.img
           ? `<img src="images/${esc(m.img)}" alt="${esc(m.name[lang])}" loading="lazy" onerror="this.parentNode.innerHTML='<div class=none>🍽</div>'">`
           : `<div class="none">🍽</div>`}</div>
@@ -100,14 +175,57 @@ function render(){
           ${lang!=="zh" ? `<div class="sub">${esc(m.name.zh)}</div>` : ""}
           ${m.desc && m.desc[lang] ? `<div class="desc">${esc(m.desc[lang])}</div>` : ""}
           <div class="row">
-            <span class="price">${SHOP.currency} ${m.price}</span>
+            <span class="price">${money(m.price)}</span>
             ${(m.tags||[]).filter(t=>TAGS[t]).map(t => `<span class="tag">${TAGS[t][lang]}</span>`).join("")}
+            <div class="qty" id="q-${i}">${qtyHTML(i)}</div>
           </div>
         </div>
       </div>`).join("")}
     </section>`).join("");
+  renderBar();
+  if (document.getElementById("sum").classList.contains("show")) renderSummary();
   watchCats();
 }
+
+function renderBar(){
+  const n = cartCount();
+  document.getElementById("bar").classList.toggle("show", n > 0);
+  document.getElementById("barBtn").innerHTML =
+    `<span class="cnt">${n}</span><span>${money(cartTotal())}</span><span class="go">${T.view[lang]} →</span>`;
+}
+
+function change(i, d){
+  const q = Math.max(0, Math.min(99, (cart[i]||0) + d));
+  if (q) cart[i] = q; else delete cart[i];
+  saveCart();
+  document.getElementById("q-"+i).innerHTML = qtyHTML(i);
+  document.getElementById("it-"+i).classList.toggle("picked", q > 0);
+  renderBar();
+}
+
+// 總結畫面：中文大字給店員看，客人的語言用小字附在下面
+function renderSummary(){
+  const lines = MENU.map((m,i)=>[m,i]).filter(([m,i]) => cart[i]);
+  document.getElementById("sumIn").innerHTML = `
+    <div class="sum-hd"><h2>${T.title[lang]}</h2><button class="x" data-act="close">✕ ${T.back[lang]}</button></div>
+    <div class="hint">👉 ${T.hint[lang]}${lang!=="zh" ? `<br><small>${T.hint.zh}</small>` : ""}</div>
+    <div class="ticket">
+      <div class="shop">${esc(SHOP.name.zh)}</div>
+      ${lines.map(([m,i]) => `
+        <div class="line">
+          <div class="zh">${esc(m.name.zh)}${lang!=="zh" ? `<small>${esc(m.name[lang])}</small>` : ""}</div>
+          <div class="q">× ${cart[i]}</div>
+          <div class="s">${money(m.price*cart[i])}</div>
+        </div>`).join("")}
+      <div class="total"><span>${T.total.zh}${lang!=="zh" ? " / "+T.total[lang] : ""}（${cartCount()} ${T.items.zh}）</span><span>${money(cartTotal())}</span></div>
+    </div>
+    <div class="acts">
+      <button class="clear" data-act="clear">${T.clear[lang]}</button>
+      <button class="edit" data-act="close">${T.edit[lang]}</button>
+    </div>`;
+}
+function openSummary(){ renderSummary(); document.getElementById("sum").classList.add("show"); document.getElementById("sum").scrollTop = 0; }
+function closeSummary(){ document.getElementById("sum").classList.remove("show"); }
 
 document.getElementById("langs").addEventListener("click", e => {
   const l = e.target.dataset.l; if (!l) return;
@@ -116,9 +234,17 @@ document.getElementById("langs").addEventListener("click", e => {
   render();
 });
 document.getElementById("menu").addEventListener("click", e => {
+  const b = e.target.closest(".qty button");
+  if (b) { change(+b.dataset.i, +b.dataset.d); return; }
   const img = e.target.closest(".ph img"); if (!img) return;
   const z = document.getElementById("zoom");
   z.querySelector("img").src = img.src; z.classList.add("show");
+});
+document.getElementById("barBtn").addEventListener("click", openSummary);
+document.getElementById("sum").addEventListener("click", e => {
+  const a = e.target.closest("[data-act]"); if (!a) return;
+  if (a.dataset.act === "clear") { cart = {}; saveCart(); closeSummary(); render(); }
+  else closeSummary();
 });
 
 let obs;
